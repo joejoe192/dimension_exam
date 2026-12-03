@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<title>DE Screening Test · Weeks 8–9</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an exam console — a fixed status strip (candidate, timer) over one question at a time, with a question navigator beside it. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --fg:#17202b; --muted:#5b6878; --line:#d8dee7;
+  --accent:#2f5d8a; --accent-ink:#ffffff; --accent-soft:#e3ecf6;
+  --code-bg:#eef2f7; --good:#1f7a4d; --good-soft:#e1f2e9; --bad:#b4372f; --bad-soft:#f8e3e1;
+  --warn:#a86207; --warn-soft:#fbefd9; --flag:#7a4bb0;
+  --f-ui:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-code:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141b; --surface:#171e27; --fg:#e4e9f0; --muted:#97a3b3; --line:#2a3442;
+  --accent:#6fa3d6; --accent-ink:#0c1520; --accent-soft:#1d2d40;
+  --code-bg:#1d2632; --good:#5cc08b; --good-soft:#163024; --bad:#ec7a70; --bad-soft:#3a1d1b;
+  --warn:#e2a64a; --warn-soft:#352711; --flag:#b48ce6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --surface:#171e27; --fg:#e4e9f0; --muted:#97a3b3; --line:#2a3442;
+  --accent:#6fa3d6; --accent-ink:#0c1520; --accent-soft:#1d2d40;
+  --code-bg:#1d2632; --good:#5cc08b; --good-soft:#163024; --bad:#ec7a70; --bad-soft:#3a1d1b;
+  --warn:#e2a64a; --warn-soft:#352711; --flag:#b48ce6; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:1.9rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.25rem;font-weight:600}
+.eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+code,pre{font-family:var(--f-code);font-size:.86rem}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:0;line-height:1.5;white-space:pre}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 16px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.opt:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],textarea{font:inherit;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+textarea{font-family:var(--f-code);font-size:.85rem;min-height:140px;resize:vertical}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* Start screen */
+.start{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fact{border-top:2px solid var(--accent);padding-top:8px}
+.fact b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.topics{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--fg);font-weight:500}
+
+/* Exam */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .inner{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.who{font-weight:600}
+.timer{font-family:var(--f-code);font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:8px;background:var(--accent-soft)}
+.timer.low{background:var(--warn-soft);color:var(--warn)}
+.timer.crit{background:var(--bad-soft);color:var(--bad)}
+.progress{height:4px;background:var(--line)}
+.progress span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.exam{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:start}
+.qhead{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.qtext{font-size:1.08rem;font-weight:500;max-width:68ch}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:var(--surface)}
+.opt:hover{border-color:var(--accent)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .key{flex:none;width:28px;height:28px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.opt .body{min-width:0;flex:1}
+.opt .body pre{margin-top:2px}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel .key{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.nav{position:sticky;top:84px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.grid button{padding:8px 0;font-size:.85rem;font-variant-numeric:tabular-nums;font-weight:600}
+.grid button.done{background:var(--accent-soft);border-color:var(--accent)}
+.grid button.cur{outline:2px solid var(--fg);outline-offset:1px}
+.grid button.flag{box-shadow:inset 0 -3px 0 var(--flag)}
+.legend{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.flagbtn.on{color:var(--flag);border-color:var(--flag)}
+.notice{padding:12px 14px;border-radius:10px;background:var(--warn-soft);color:var(--fg);border:1px solid var(--warn)}
+
+/* Done */
+.codebox{font-family:var(--f-code);font-size:1rem;word-break:break-all;padding:14px;border-radius:10px;background:var(--code-bg);border:1px dashed var(--accent);user-select:all}
+.score{font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+
+/* Grader */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--bg);cursor:pointer}
+td.c,th.c{text-align:center}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}.na{color:var(--muted)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
+.pill.g{background:var(--good-soft);color:var(--good)}.pill.w{background:var(--warn-soft);color:var(--warn)}.pill.b{background:var(--bad-soft);color:var(--bad)}
+.qstat{display:grid;grid-template-columns:40px minmax(0,1fr) 120px 48px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--accent)}
+.meter.lo span{background:var(--bad)}
+details.key{border-top:1px solid var(--line);padding:14px 0}
+details.key summary{cursor:pointer;font-weight:600}
+.explain{border-left:3px solid var(--good);padding:6px 12px;margin-top:10px;background:var(--good-soft);border-radius:0 8px 8px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+
+.modal{position:fixed;inset:0;background:rgba(10,15,22,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.modal .card{max-width:440px;width:100%}
+
+@media (max-width:820px){
+  .start,.exam{grid-template-columns:minmax(0,1fr)}
+  .nav{position:static;order:-1}
+  .grid{grid-template-columns:repeat(8,1fr)}
+  .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .qstat{grid-template-columns:32px minmax(0,1fr) 70px 40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Part B and grader additions */
+.parts{display:flex;flex-direction:column;gap:8px}
+.parts>div{display:flex;flex-direction:column;border-left:3px solid var(--accent);padding-left:10px}
+.pill{background:var(--accent-soft);color:var(--fg)}
+textarea.sql{min-height:170px;font-size:.88rem;line-height:1.5;tab-size:2}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.ul{margin:6px 0 8px;padding-left:22px}
+.grid button.wq{border-style:dashed;border-color:var(--warn)}
+.grid button.wq.done{background:var(--accent-soft);border-color:var(--accent);border-style:solid}
+details.expected summary{cursor:pointer}
+details.expected[open] summary{margin-bottom:12px}
+.expgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:8px}
+.sqlgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.sqlcard{margin-bottom:12px}
+.ans{font-size:.88rem;font-variant-numeric:tabular-nums}
+@media (max-width:820px){.sqlgrid{grid-template-columns:minmax(0,1fr)}}
+.hint{font-size:.85rem;margin:-6px 0 0}
+.opt .key.box{border-radius:4px}
+</style>
+
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+const TEST_ID = "DEW9";
+const DURATION_MIN = 20;
+const STORE_KEY = "dew89-attempt-v1";
+const SALT = "olist-w8w9-v1-star";
+
+/* ---------- Questions ---------- */
+const MCQ = [
+ {
+  "id": 1,
+  "topic": "Grain",
+  "day": "W8 D1",
+  "text": "Which of these is a clear <b>grain</b> statement?",
+  "opts": [
+   "All sales columns from staging",
+   "Order data",
+   "One row per order item (order_id + order_item_id)",
+   "One row per order, with item details"
+  ],
+  "why": "A good grain names the business event and the key that makes a row unique. \"One row per order, with item details\" mixes two grains."
+ },
+ {
+  "id": 2,
+  "topic": "Additive facts",
+  "day": "W8 D1",
+  "multi": true,
+  "text": "Which of these Olist measures are <b>additive</b> (safe to SUM across every dimension)? Select all that apply.",
+  "opts": [
+   "price",
+   "review_score",
+   "freight_value",
+   "payment_value",
+   "late-delivery %"
+  ],
+  "why": "review_score and percentages are non-additive: use AVG or recompute from additive parts (e.g. late_orders / total_orders)."
+ },
+ {
+  "id": 3,
+  "topic": "Dimensions",
+  "day": "W8 D1",
+  "text": "<code>order_id</code> is stored in <code>fact_order_items</code> but has no dimension table of its own. What is it called?",
+  "opts": [
+   "Role-playing dimension",
+   "Conformed dimension",
+   "Degenerate dimension",
+   "Junk dimension"
+  ],
+  "why": "Degenerate dimension: a dimension key that lives only in the fact. It lets you count orders and group items back into orders."
+ },
+ {
+  "id": 4,
+  "topic": "Run logging",
+  "day": "W9 D2",
+  "text": "The incremental fact load succeeds, then runs again immediately with no new source data. What should <code>staging.etl_log</code> show for run 2?",
+  "opts": [
+   "failed, duplicate key error",
+   "No row. Empty runs are not logged",
+   "success, same rows_loaded as run 1",
+   "success, rows_loaded = 0, watermark_from = watermark_to"
+  ],
+  "why": "Run 2 reads the new watermark and finds nothing after it."
+ },
+ {
+  "id": 5,
+  "topic": "Watermarks",
+  "day": "W9 D2",
+  "multi": true,
+  "text": "Which columns make a <b>good watermark</b>? Select all that apply.",
+  "opts": [
+   "A date that users can edit later",
+   "seller_city",
+   "An auto-increment id",
+   "An ingestion / load timestamp"
+  ],
+  "why": "Pick a column that only ever increases."
+ },
+ {
+  "id": 6,
+  "topic": "Layering",
+  "day": "W9 D1",
+  "text": "Match the medallion layers to our layer names.",
+  "opts": [
+   "Bronze = staging, Silver = raw, Gold = dw",
+   "Bronze = raw, Silver = dw, Gold = dashboards",
+   "Bronze = raw, Silver = staging, Gold = mart / dw",
+   "Bronze = dw, Silver = staging, Gold = raw"
+  ],
+  "why": "Same idea, different names: Databricks says bronze/silver/gold, dbt says sources/staging/marts."
+ },
+ {
+  "id": 7,
+  "topic": "SCD",
+  "day": "W8 D1",
+  "text": "A customer moves from campinas to sao paulo. Reports must keep 2017 sales under campinas. Which SCD type?",
+  "opts": [
+   "Type 1: overwrite the city",
+   "Type 2: add a new row with valid_from / valid_to / is_current",
+   "Type 0: never change the value",
+   "No SCD needed. Update the fact table"
+  ],
+  "why": "Type 2 keeps history: old facts point to the old surrogate key, new facts to the new one."
+ },
+ {
+  "id": 8,
+  "topic": "Unknown member",
+  "day": "W8 D2",
+  "text": "An order has not been delivered yet. What should <code>delivered_date_key</code> be in the fact table?",
+  "opts": [
+   "0",
+   "-1 (the Unknown row in dim_date)",
+   "NULL",
+   "The estimated delivery date key"
+  ],
+  "why": "Missing → -1, never NULL. INNER JOINs keep every fact row and reports show \"Unknown\" instead of dropping rows."
+ },
+ {
+  "id": 9,
+  "topic": "Load order",
+  "day": "W8 D2",
+  "text": "Someone runs <code>TRUNCATE dw.dim_seller CASCADE</code>, reloads only the fact, and the fact load uses <code>LEFT JOIN</code> + <code>COALESCE(ds.seller_key, -1)</code>. What happens?",
+  "opts": [
+   "The fact rows with no seller are dropped",
+   "The fact load fails with a foreign key error",
+   "Every seller_key in the fact becomes -1 (Unknown)",
+   "seller_key becomes NULL"
+  ],
+  "why": "The lookup finds nothing, so COALESCE sends every row to -1. That is why dimensions are loaded first."
+ },
+ {
+  "id": 10,
+  "topic": "Validation",
+  "day": "W8 D2",
+  "multi": true,
+  "text": "Which checks should you run before trusting the new star? Select all that apply.",
+  "opts": [
+   "No duplicates on (order_id, order_item_id)",
+   "SUM(price) in the fact = SUM(price) in staging",
+   "Count how many rows have Unknown (-1) keys",
+   "The star query runs faster than the staging query",
+   "Row count of the fact = row count of staging.order_items"
+  ],
+  "why": "Counts, totals, Unknown keys, grain. Speed is nice but proves nothing about correctness."
+ },
+ {
+  "id": 11,
+  "topic": "Grain",
+  "day": "W8 D2",
+  "text": "<code>fact_order_items</code> is at item grain. In a \"late deliveries by state\" query, how do you count <b>orders</b>?",
+  "opts": [
+   "COUNT(DISTINCT f.order_id)",
+   "COUNT(*)",
+   "COUNT(f.order_item_id)",
+   "SUM(f.order_item_id)"
+  ],
+  "why": "COUNT(*) counts items. One order with 3 items would be counted 3 times."
+ },
+ {
+  "id": 12,
+  "topic": "ETL vs ELT",
+  "day": "W9 D1",
+  "text": "Our Olist course pipeline cleans and reshapes data with Python/Pandas, then writes finished tables to staging and dw. Is it ETL or ELT?",
+  "opts": [
+   "ELT: the raw tables were loaded with \\copy first",
+   "Neither: it is a medallion pipeline",
+   "ETL: the transform runs in Python before loading",
+   "ELT: the data ends up in Postgres"
+  ],
+  "why": "The \\copy into raw was a teaching shortcut for SQL practice. Moving the transform into SQL/dbt would make it ELT."
+ },
+ {
+  "id": 13,
+  "topic": "Layering",
+  "day": "W9 D1",
+  "text": "You find a typo in a city name in <code>raw.customers</code>. Where should you fix it?",
+  "opts": [
+   "In the dashboard",
+   "Delete the row from raw and re-insert it",
+   "UPDATE raw.customers directly",
+   "In the staging transform code, so the fix is repeatable and visible"
+  ],
+  "why": "Never edit raw. It is your safety net for every rebuild."
+ },
+ {
+  "id": 14,
+  "topic": "Idempotency",
+  "day": "W9 D1",
+  "text": "<code>fact_order_items</code> is loaded with a plain <code>INSERT … SELECT</code> (no delete, no ON CONFLICT, no PK). <code>staging.order_items</code> has 112,650 rows. The load runs twice. How many rows?",
+  "opts": [
+   "It depends on the watermark",
+   "225,300",
+   "0: the second run fails",
+   "112,650"
+  ],
+  "why": "Every row is now duplicated and revenue doubles silently. No error is raised."
+ },
+ {
+  "id": 15,
+  "topic": "Upsert",
+  "day": "W9 D1",
+  "text": "<code>INSERT … ON CONFLICT (order_id, payment_sequential) DO UPDATE</code> fails with <code>there is no unique or exclusion constraint matching the ON CONFLICT specification</code>. Why?",
+  "opts": [
+   "ON CONFLICT only works on dimension tables",
+   "The table has no PRIMARY KEY or UNIQUE constraint on (order_id, payment_sequential)",
+   "EXCLUDED can only be used with DO NOTHING",
+   "The load must run inside BEGIN / COMMIT"
+  ],
+  "why": "No unique key → no conflict → no upsert."
+ },
+ {
+  "id": 16,
+  "topic": "Watermarks",
+  "day": "W9 D2",
+  "text": "When should the watermark be updated?",
+  "opts": [
+   "In a separate transaction after the run is logged",
+   "After the insert succeeds, in the same transaction",
+   "Once a day, regardless of the load",
+   "Before the insert, so a retry does not reload the same rows"
+  ],
+  "why": "Moving it too early skips rows forever if the load then fails."
+ },
+ {
+  "id": 17,
+  "topic": "Watermarks",
+  "day": "W9 D2",
+  "text": "You change <code>WHERE ts &gt; last_loaded_ts</code> to <code>WHERE ts &gt;= last_loaded_ts</code>. What must now be true?",
+  "opts": [
+   "The load must be idempotent (e.g. ON CONFLICT), because rows at the last timestamp are read again",
+   "The table must use full refresh instead",
+   "The watermark must be moved before the load",
+   "Nothing changes: > and >= behave the same"
+  ],
+  "why": "&gt; can miss rows that share the last timestamp; &gt;= re-reads them, so the load must not duplicate them."
+ },
+ {
+  "id": 18,
+  "topic": "Late data",
+  "day": "W9 D2",
+  "text": "Some rows arrive late, with timestamps older than the current watermark. What is the usual fix?",
+  "opts": [
+   "Re-read a lookback window (e.g. the last 3 days) and upsert",
+   "Move the watermark backwards by hand each time",
+   "Ignore them. Late data cannot be loaded",
+   "Reset the watermark to 1900-01-01 every run"
+  ],
+  "why": "Lookback + idempotent upsert catches late rows without duplicating the rest."
+ },
+ {
+  "id": 19,
+  "topic": "Failure handling",
+  "day": "W9 D2",
+  "text": "The load runs inside <code>with conn:</code> and fails half-way through the INSERT. What happens?",
+  "opts": [
+   "Half the rows stay loaded but the watermark does not move",
+   "The transaction rolls back, the watermark does not move, and a \"failed\" row with the error is written to staging.etl_log",
+   "Nothing is logged because the script crashed",
+   "Half the rows stay loaded and the watermark moves to the last loaded row"
+  ],
+  "why": "with conn = one transaction: commit on success, rollback on error. The next run retries the same window."
+ },
+ {
+  "id": 20,
+  "topic": "SCD",
+  "day": "W9 D2",
+  "text": "A seller moves from campinas to sao paulo and <code>dim_seller</code> uses SCD Type 1. Under which city do the seller's 2017 sales now appear?",
+  "opts": [
+   "Unknown: the key becomes -1",
+   "Both: there are two rows for the seller",
+   "campinas: old facts keep the old city",
+   "sao paulo: the old value is overwritten"
+  ],
+  "why": "Type 1 = overwrite, no history. Use it when the old value was wrong or nobody needs history."
+ }
+];
+const K = atob("ZW5laW1lY2NleGJlaWNjY2JiY2k=").split("").map(c=>c.charCodeAt(0)-97);
+const KEY = {}; MCQ.forEach((q,i)=>KEY[q.id]=K[i]);
+const PTS = q=>q.multi?2:1;
+const TOTAL = MCQ.reduce((n,q)=>n+PTS(q),0);
+const PASS = 16;
+const L = ["A","B","C","D","E","F"];
+
+/* ---------- Helpers ---------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = sec=>{sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")};
+function load(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function clearStore(){try{localStorage.removeItem(STORE_KEY)}catch(e){}}
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36).padStart(6,"0").slice(-6)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function bytesToB64(b){let s="";for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"_").replace(/\//g,".").replace(/=+$/,"")}
+function b64ToBytes(s){s=s.replace(/_/g,"+").replace(/\./g,"/");while(s.length%4)s+="=";const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b}
+const bits = m=>L.filter((_,i)=>m&(1<<i)).join("");          // mask → "AC"
+const has = (m,i)=>!!(m&(1<<i));
+
+/* Answers are stored as bit masks: option i chosen ⇒ bit i set. One character per question. */
+function makeCode(st){
+  const ans=MCQ.map(q=>st.answers[q.id]?String.fromCharCode(97+st.answers[q.id]):"-").join("");
+  const used=Math.round(Math.min(DURATION_MIN*60,(st.submittedAt-st.startedAt)/1000));
+  const payload=JSON.stringify([st.name,ans,used,st.leaves||0,st.submittedAt,st.auto?1:0]);
+  const b=bytesToB64(new TextEncoder().encode(payload));
+  return TEST_ID+"-"+b+"-"+hash(SALT+payload);
+}
+function parseCode(code){
+  const m=/^DEW9-([A-Za-z0-9_.]+)-([0-9a-z]{6})$/.exec(code.trim());
+  if(!m)return null;
+  let payload,a;
+  try{payload=new TextDecoder().decode(b64ToBytes(m[1]));a=JSON.parse(payload)}catch(e){return null}
+  if(!Array.isArray(a)||a.length<6)return null;
+  const answers={};MCQ.forEach((q,i)=>{const c=a[1][i];answers[q.id]=(c&&c!=="-")?c.charCodeAt(0)-97:0});
+  return {name:String(a[0]),answers,used:+a[2],leaves:+a[3],at:+a[4],auto:a[5]===1,valid:hash(SALT+payload)===m[2],code:code.trim()};
+}
+const right=(answers,q)=>answers[q.id]===KEY[q.id];
+function score(answers){return MCQ.reduce((n,q)=>n+(right(answers,q)?PTS(q):0),0)}
+
+/* ---------- State ---------- */
+let S = load(STORE_KEY) || {phase:"start"};
+let timerId=null;
+const app=$("#app");
+const save=()=>store(STORE_KEY,S);
+
+function render(){
+  clearInterval(timerId);
+  if(location.hash==="#grader"){renderGrader();return}
+  if(location.hash==="#reset"){clearStore();S={phase:"start"};history.replaceState(null,"",location.pathname+location.search)}
+  if(S.phase==="exam")renderExam();
+  else if(S.phase==="done")renderDone();
+  else renderStart();
+}
+
+/* ---------- Start ---------- */
+function renderStart(){
+  const nMulti=MCQ.filter(q=>q.multi).length;
+  const topics=[...new Set(MCQ.map(q=>q.topic))];
+  app.innerHTML=`
+  <div class="wrap stack">
+    <div class="eyebrow">Data Engineering Fundamentals · Module 4 · Technical screening</div>
+    <div class="start">
+      <div class="card stack">
+        <h1>Data Modeling &amp; Pipelines Screening Test</h1>
+        <p class="muted" style="margin:0;max-width:60ch">This test works like the theory round of a real data engineering interview. Every question uses the Olist star schema and the pipeline you built in Weeks 8 and 9.</p>
+        <div class="facts">
+          <div class="fact"><b>${MCQ.length}</b><span class="muted">questions</span></div>
+          <div class="fact"><b>${DURATION_MIN}</b><span class="muted">minutes</span></div>
+          <div class="fact"><b>${TOTAL}</b><span class="muted">points</span></div>
+        </div>
+        <div class="parts">
+          <div><b>Single answer</b><span class="muted">${MCQ.length-nMulti} questions · 1 point each</span></div>
+          <div><b>Select all that apply</b><span class="muted">${nMulti} questions · 2 points each, only if every choice is right</span></div>
+        </div>
+        <div class="topics">${topics.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
+      </div>
+      <div class="card stack">
+        <h2>Before you start</h2>
+        <ol class="rules">
+          <li>Keep your camera on in Zoom for the whole test.</li>
+          <li>No notes, slides, psql or AI tools.</li>
+          <li>Stay on this tab. Leaving the tab is recorded.</li>
+          <li>The timer can't be paused. At 00:00 your answers are submitted automatically.</li>
+          <li>When you finish, copy your result code into the Zoom chat.</li>
+        </ol>
+        <label for="cand" class="eyebrow">Your full name</label>
+        <input type="text" id="cand" autocomplete="name" placeholder="e.g. Aung Min Thu" maxlength="60">
+        <button class="primary" id="go" disabled>Start the test</button>
+      </div>
+    </div>
+  </div>`;
+  const inp=$("#cand"),go=$("#go");
+  inp.addEventListener("input",()=>go.disabled=inp.value.trim().length<2);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!go.disabled)go.click()});
+  go.addEventListener("click",()=>{
+    S={phase:"exam",name:inp.value.trim(),order:shuffle(MCQ.map(q=>q.id)),cur:0,answers:{},flags:{},leaves:0,startedAt:Date.now()};
+    save();render();
+  });
+}
+
+/* ---------- Exam ---------- */
+const findQ=id=>MCQ.find(q=>q.id===id);
+const isDone=id=>!!S.answers[id];
+function remaining(){return DURATION_MIN*60-(Date.now()-S.startedAt)/1000}
+function renderExam(){
+  if(remaining()<=0){submit(true);return}
+  const qid=S.order[S.cur], q=findQ(qid), m=S.answers[qid]||0;
+  const done=S.order.filter(isDone).length;
+  const kind=q.multi?`<span class="pill w">Select all · 2 points</span>`:`<span class="pill">1 point</span>`;
+  app.innerHTML=`
+  <div class="bar"><div class="inner">
+    <div><div class="eyebrow">Candidate</div><div class="who">${esc(S.name)}</div></div>
+    <div class="row"><span class="muted" style="font-variant-numeric:tabular-nums">${done}/${S.order.length} answered</span><div class="timer" id="timer" role="timer" aria-live="off">${fmt(remaining())}</div></div>
+  </div><div class="progress"><span style="width:${done/S.order.length*100}%"></span></div></div>
+  <div class="wrap">
+    ${S.leaves?`<div class="notice" style="margin-bottom:16px">You left this tab ${S.leaves} time${S.leaves>1?"s":""}. This is included in your result.</div>`:""}
+    <div class="exam">
+      <div class="card stack">
+        <div class="qhead"><span class="eyebrow">Question ${S.cur+1} of ${S.order.length} · ${esc(q.topic)}</span>
+          <div class="row" style="gap:8px">${kind}<button class="ghost flagbtn ${S.flags[qid]?"on":""}" id="flag" aria-pressed="${!!S.flags[qid]}">${S.flags[qid]?"Flagged":"Flag for review"}</button></div></div>
+        <div class="qtext">${q.text}</div>
+        ${q.multi?`<p class="hint muted">Choose every correct option. You get the points only if all your choices are right.</p>`:""}
+        <div class="opts" role="${q.multi?"group":"radiogroup"}" aria-label="Answer options">
+          ${q.opts.map((o,i)=>`<label class="opt ${has(m,i)?"sel":""}">
+            <input type="${q.multi?"checkbox":"radio"}" name="q${qid}" value="${i}" ${has(m,i)?"checked":""}>
+            <span class="key ${q.multi?"box":""}">${L[i]}</span>
+            <span class="body">${esc(o)}</span></label>`).join("")}
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <button id="prev" ${S.cur===0?"disabled":""}>Previous</button>
+          ${S.cur<S.order.length-1?`<button class="primary" id="next">Next</button>`:`<button class="primary" id="finish">Review &amp; submit</button>`}
+        </div>
+      </div>
+      <aside class="card stack nav" aria-label="Question navigator">
+        <span class="eyebrow">Questions</span>
+        <div class="grid">${S.order.map((id,i)=>`<button data-i="${i}" class="${isDone(id)?"done":""} ${i===S.cur?"cur":""} ${S.flags[id]?"flag":""} ${findQ(id).multi?"wq":""}" aria-label="Question ${i+1}">${i+1}</button>`).join("")}</div>
+        <div class="legend"><span><i class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></i>Answered</span><span><i class="sw" style="box-shadow:inset 0 -3px 0 var(--flag)"></i>Flagged</span><span><i class="sw" style="border-style:dashed;border-color:var(--warn)"></i>Select all that apply</span></div>
+        <button id="finish2">Submit test</button>
+      </aside>
+    </div>
+  </div>`;
+  app.querySelectorAll(".opt input").forEach(r=>r.addEventListener("change",()=>{
+    const i=+r.value;
+    S.answers[qid]=q.multi?((S.answers[qid]||0)^(1<<i)):(1<<i);
+    save();renderExam();
+  }));
+  $("#flag").onclick=()=>{S.flags[qid]=!S.flags[qid];save();renderExam()};
+  $("#prev").onclick=()=>{S.cur--;save();renderExam()};
+  const n=$("#next");if(n)n.onclick=()=>{S.cur++;save();renderExam()};
+  const f=$("#finish");if(f)f.onclick=confirmSubmit;
+  $("#finish2").onclick=confirmSubmit;
+  app.querySelectorAll(".grid button").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.i;save();renderExam()});
+  tick();timerId=setInterval(tick,1000);
+}
+function tick(){
+  const r=remaining(),t=$("#timer");
+  if(r<=0){submit(true);return}
+  if(t){t.textContent=fmt(r);t.className="timer"+(r<=60?" crit":r<=180?" low":"")}
+}
+function confirmSubmit(){
+  const blank=S.order.filter(id=>!isDone(id)).length;
+  const flagged=Object.values(S.flags).filter(Boolean).length;
+  const m=document.createElement("div");m.className="modal";
+  m.innerHTML=`<div class="card stack" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h2 id="mt">Submit your test?</h2>
+    <p style="margin:0">${blank?`<b>${blank}</b> question${blank>1?"s are":" is"} not answered. `:"All questions are answered. "}${flagged?`${flagged} flagged for review. `:""}You can't change answers after submitting.</p>
+    <div class="row" style="justify-content:flex-end"><button id="mc">Keep working</button><button class="primary" id="ms">Submit</button></div></div>`;
+  document.body.appendChild(m);
+  $("#mc",m).onclick=()=>m.remove();
+  $("#ms",m).onclick=()=>{m.remove();submit(false)};
+  $("#ms",m).focus();
+}
+function submit(auto){
+  if(S.phase!=="exam")return;
+  clearInterval(timerId);
+  S.phase="done";S.auto=auto;S.submittedAt=Math.min(Date.now(),S.startedAt+DURATION_MIN*60000);
+  S.code=makeCode(S);save();
+  render();
+}
+document.addEventListener("visibilitychange",()=>{
+  if(S.phase!=="exam")return;
+  if(document.hidden){S.leaves=(S.leaves||0)+1;save()}
+  else renderExam();
+});
+
+/* ---------- Done ---------- */
+function renderDone(){
+  if(!S.code){S.code=makeCode(S);save()}
+  const sc=score(S.answers);
+  app.innerHTML=`
+  <div class="wrap stack" style="max-width:680px">
+    <div class="eyebrow">Test submitted${S.auto?" · time ran out":""}</div>
+    <div class="card stack">
+      <h1>Thank you, ${esc(S.name)}</h1>
+      <div class="row" style="align-items:flex-end;gap:24px">
+        <div><div class="score">${sc}<span class="muted" style="font-size:1.4rem">/${TOTAL}</span></div><span class="muted">Your score</span></div>
+        <div class="muted" style="max-width:34ch">Time used ${fmt((S.submittedAt-S.startedAt)/1000)}<br>Your instructor will go through the answers in class.</div>
+      </div>
+      <p style="margin:0">Copy your result code and paste it into the <b>Zoom chat</b> as one message.</p>
+      <div class="codebox" id="code">${esc(S.code)}</div>
+      <div class="row"><button class="primary" id="copy">Copy result code</button><span class="muted" id="copied" aria-live="polite"></span></div>
+    </div>
+  </div>`;
+  $("#copy").onclick=()=>{
+    const done=()=>$("#copied").textContent="Copied. Paste it into the Zoom chat.";
+    const fallback=()=>{const r=document.createRange();r.selectNodeContents($("#code"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("#copied").textContent="Selected. Press Ctrl+C (or ⌘C) to copy."};
+    try{navigator.clipboard.writeText(S.code).then(done,fallback)}catch(e){fallback()}
+  };
+}
+
+/* ---------- Grader (instructor) ---------- */
+let G={text:"",tab:"results",sort:"score",rows:[]};
+function decodeAll(){
+  const codes=[...new Set((G.text.match(/DEW9-[A-Za-z0-9_.]+-[0-9a-z]{6}/g)||[]))];
+  const parsed=codes.map(parseCode).filter(Boolean);
+  const byName={};parsed.forEach(r=>{const k=r.name.toLowerCase();if(!byName[k]||r.at>byName[k].at)byName[k]=r});
+  G.rows=Object.values(byName);
+}
+function renderGrader(){
+  app.innerHTML=`
+  <div class="wrap stack">
+    <div class="row" style="justify-content:space-between">
+      <div><div class="eyebrow">Instructor view</div><h1>Weeks 8–9 Screening Results</h1></div>
+      <a href="#" id="back" class="muted">Back to test page</a>
+    </div>
+    <div class="card stack">
+      <label for="paste" class="eyebrow">Paste the Zoom chat (or any text containing result codes)</label>
+      <textarea id="paste" placeholder="Copy the whole Zoom chat and paste it here. Codes start with DEW9-">${esc(G.text)}</textarea>
+      <div class="row muted" id="summary"></div>
+    </div>
+    <div class="tabs" role="tablist">
+      ${[["results","Candidates"],["questions","By question"],["key","Answer key"]].map(([k,t])=>`<button role="tab" aria-selected="${G.tab===k}" data-tab="${k}">${t}</button>`).join("")}
+    </div>
+    <div id="pane"></div>
+  </div>`;
+  let deb;
+  $("#paste").addEventListener("input",e=>{G.text=e.target.value;clearTimeout(deb);deb=setTimeout(()=>{decodeAll();renderPane()},250)});
+  app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{G.tab=b.dataset.tab;app.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",x===b));renderPane()});
+  $("#back").onclick=e=>{e.preventDefault();history.replaceState(null,"",location.pathname+location.search);render()};
+  renderPane();
+}
+function renderPane(){
+  const pane=$("#pane");if(!pane)return;
+  let rows=G.rows.map(r=>({...r,score:score(r.answers)}));
+  rows.sort(G.sort==="name"?(a,b)=>a.name.localeCompare(b.name):G.sort==="time"?(a,b)=>a.used-b.used:(a,b)=>b.score-a.score||a.used-b.used);
+  const avg=rows.length?rows.reduce((n,r)=>n+r.score,0)/rows.length:0;
+  $("#summary").innerHTML=`<span><b style="color:var(--fg)">${rows.length}</b> candidate${rows.length===1?"":"s"}</span>${rows.length?`<span>Average <b style="color:var(--fg)">${avg.toFixed(1)}/${TOTAL}</b></span><span>Pass mark ${PASS}/${TOTAL}: <b style="color:var(--fg)">${rows.filter(r=>r.score>=PASS).length}</b> passed</span>`:""}`;
+  const band=s=>s/TOTAL>=.8?"g":s/TOTAL>=.6?"w":"b";
+  if(G.tab==="results"){
+    pane.innerHTML=rows.length?`<div class="tablewrap"><table>
+      <thead><tr><th data-s="name">Candidate</th><th data-s="score" class="c">Score</th><th data-s="time" class="c">Time</th><th class="c">Tab left</th>${MCQ.map(q=>`<th class="c" title="${esc(q.topic)}">Q${q.id}</th>`).join("")}<th>Check</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td>${esc(r.name)}</td>
+        <td class="c"><span class="pill ${band(r.score)}">${r.score}/${TOTAL}</span></td>
+        <td class="c">${fmt(r.used)}${r.auto?" ⏱":""}</td>
+        <td class="c">${r.leaves?`<span class="pill w">${r.leaves}×</span>`:"0"}</td>
+        ${MCQ.map(q=>{const a=r.answers[q.id];return !a?`<td class="c na">–</td>`:right(r.answers,q)?`<td class="c ok">✓</td>`:`<td class="c no">${bits(a)}</td>`}).join("")}
+        <td>${r.valid?`<span class="muted">OK</span>`:`<span class="pill b">Edited code</span>`}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted" style="margin:8px 0 0;font-size:.85rem">Red letters are the options the student chose when wrong. ⏱ means time ran out. Click a column heading to sort.</p>`
+      :`<div class="card muted">No result codes yet. Paste the Zoom chat above when students have submitted.</div>`;
+    pane.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{G.sort=th.dataset.s;renderPane()});
+  }else if(G.tab==="questions"){
+    const stats=MCQ.map(q=>({id:q.id,label:q.topic,txt:q.text.replace(/<[^>]+>/g,""),pct:rows.length?rows.filter(r=>right(r.answers,q)).length/rows.length:0}));
+    pane.innerHTML=`<div class="card">${stats.map(s=>`<div class="qstat"><b>Q${s.id}</b><span style="min-width:0">${esc(s.label)}<span class="muted"> · ${esc(s.txt.slice(0,70))}${s.txt.length>70?"…":""}</span></span><div class="meter ${s.pct<.5?"lo":""}"><span style="width:${s.pct*100}%"></span></div><span style="text-align:right">${rows.length?Math.round(s.pct*100)+"%":"–"}</span></div>`).join("")}
+    <p class="muted" style="margin:10px 0 0;font-size:.85rem">Questions under 50% (red) are the ones to go through first in the debrief.</p></div>`;
+  }else{
+    pane.innerHTML=`<div class="card">${MCQ.map(q=>`<details class="key"><summary>Q${q.id} · ${esc(q.topic)} · Answer ${bits(KEY[q.id])}${q.multi?" · select all":""}</summary>
+      <div class="stack" style="margin-top:10px"><div class="qtext">${q.text}</div>
+      <div class="opts">${q.opts.map((o,i)=>`<div class="opt ${has(KEY[q.id],i)?"sel":""}" style="cursor:default"><span class="key ${q.multi?"box":""}">${L[i]}</span><span class="body">${esc(o)}</span></div>`).join("")}</div>
+      <div class="explain">${q.why}</div></div></details>`).join("")}</div>`;
+  }
+}
+window.addEventListener("hashchange",render);
+render();
+})();
+</script>
+</body>
+</html>
